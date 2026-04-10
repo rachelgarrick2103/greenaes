@@ -1369,19 +1369,73 @@ function show(id) {
 }
 
 // ─── SESSION NOTES ───
+const NOTES_STORAGE_KEY = 'ga_notes';
+
+function getStoredNotes() {
+  try {
+    const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (note) =>
+        note &&
+        typeof note.label === 'string' &&
+        typeof note.text === 'string' &&
+        typeof note.tag === 'string'
+    );
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveNotes(notes) {
+  localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+}
+
+function renderNotes(notes) {
+  const list = document.getElementById('note-list');
+  list.innerHTML = '';
+
+  notes.forEach((note) => {
+    const entry = document.createElement('div');
+    entry.className = 'note-entry';
+
+    const dateEl = document.createElement('div');
+    dateEl.className = 'note-date';
+    dateEl.textContent = note.label;
+
+    const textEl = document.createElement('div');
+    textEl.className = 'note-text';
+    textEl.textContent = note.text;
+
+    const badgeEl = document.createElement('span');
+    badgeEl.className = 'note-badge';
+    badgeEl.textContent = note.tag;
+
+    entry.appendChild(dateEl);
+    entry.appendChild(textEl);
+    entry.appendChild(badgeEl);
+    list.appendChild(entry);
+  });
+}
+
 function addNote() {
   const text = document.getElementById('note-input').value.trim();
   const label = document.getElementById('note-label-input').value.trim() || 'Session note';
   const tag = document.getElementById('note-tag-select').value;
   if (!text) return;
-  const list = document.getElementById('note-list');
-  const entry = document.createElement('div');
-  entry.className = 'note-entry';
-  entry.innerHTML = `<div class="note-date">${label}</div><div class="note-text">${text}</div><span class="note-badge">${tag}</span>`;
-  list.appendChild(entry);
+
+  const notes = getStoredNotes();
+  notes.push({ label, text, tag });
+  saveNotes(notes);
+  renderNotes(notes);
+
   document.getElementById('note-input').value = '';
   document.getElementById('note-label-input').value = '';
 }
+
+renderNotes(getStoredNotes());
 
 </script>
 </body>
